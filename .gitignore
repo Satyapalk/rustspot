@@ -1,0 +1,14 @@
+# Compiled output
+/target/
+**/*.rs.bak
+
+# RustSpot application data
+*.rustspot-tmp
+
+# Build logs
+build.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
