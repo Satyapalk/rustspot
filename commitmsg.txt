@@ -1,0 +1,5 @@
+﻿GUI app: no terminal window on launch
+
+- #![windows_subsystem = "windows"] so rustspot.exe opens only the GPUI window
+- AllocConsole() for headless CLI helpers (--selftest, --patch-now, --help)
+- added Win32_System_Console feature to windows-sys in Cargo.toml
