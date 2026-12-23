@@ -15,7 +15,7 @@ fancy-regex = "0.22"
 zip = "8"
 dirs = "6"
 flume = "0.12"
-windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem", "Win32_Foundation", "Win32_System_Console"] }
 
 # gpui-macros 0.3.0 calls str::trim_prefix, which is still unstable on Rust 1.99.
 # The vendored copy uses the stable strip_prefix equivalent instead.

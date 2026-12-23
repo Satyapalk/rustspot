@@ -4,6 +4,8 @@
 //!   rustspot --selftest     detect Spotify, check the feeds and validate every regex
 //!   rustspot --patch-now    run the full patch pipeline in the terminal (no GUI)
 
+#![windows_subsystem = "windows"]
+
 mod api;
 mod app;
 mod options;
@@ -16,6 +18,13 @@ use gpui::{
 	App, AppContext, Bounds, TaskExt, TitlebarOptions, WindowBounds, WindowOptions, px, size,
 };
 use gpui_platform::application;
+use windows_sys::Win32::System::Console::AllocConsole;
+
+/// Allocate a console window so headless CLI helpers (--selftest, --patch-now, --help)
+/// can print output even though the binary is built as a GUI application.
+fn ensure_console() {
+	let _ = unsafe { AllocConsole() };
+}
 
 fn print_selftest() -> i32 {
 	println!("RustSpot self-test");
@@ -180,6 +189,14 @@ fn run_cli_patch() -> i32 {
 
 fn main() {
 	let args: Vec<String> = std::env::args().skip(1).collect();
+
+	// Allocate a console so headless CLI helpers can print output even though
+	// the binary is built as a GUI application (no terminal on plain launch).
+	let is_cli = args.iter().any(|a| a == "--selftest" || a == "--patch-now" || a == "--help" || a == "-h");
+	if is_cli {
+		ensure_console();
+	}
+
 	if args.iter().any(|a| a == "--selftest") {
 		std::process::exit(print_selftest());
 	}
