@@ -149,3 +149,16 @@ pub fn spawn_launch(tx: Sender<WorkerEvent>, opts: PatchOptions) {
 		}
 	});
 }
+
+pub fn spawn_uninstall(tx: Sender<WorkerEvent>, opts: PatchOptions) {
+	std::thread::spawn(move || match patcher::uninstall_spotify(&opts) {
+		Ok(_) => {
+			let _ = tx.send(WorkerEvent::JobDone("Spotify uninstalled".to_string()));
+			let inst = spotify::detect(Some(&opts.spotify_dir));
+			let _ = tx.send(WorkerEvent::Detected(inst));
+		}
+		Err(e) => {
+			let _ = tx.send(WorkerEvent::JobFailed(e));
+		}
+	});
+}

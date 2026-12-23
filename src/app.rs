@@ -494,6 +494,24 @@ impl AppView {
 		cx.notify();
 	}
 
+	fn uninstall(&mut self, cx: &mut Context<Self>) {
+		if self.busy {
+			return;
+		}
+		if self.install.is_none() {
+			self.banner = Some((
+				false,
+				"Spotify was not found. Install it first, then uninstall.".into(),
+			));
+			cx.notify();
+			return;
+		}
+		self.busy = true;
+		self.banner = None;
+		worker::spawn_uninstall(self.tx.clone(), self.cfg.options.clone());
+		cx.notify();
+	}
+
 	fn probe(&mut self, id: &'static str, url: String, cx: &mut Context<Self>) {
 		if self.probing.contains(id) {
 			return;
@@ -1555,6 +1573,14 @@ impl AppView {
 						has_install && !busy,
 						cx,
 						|this, cx| this.launch(cx),
+					))
+					.child(self.button(
+						"bar-uninstall",
+						"Uninstall Spotify".into(),
+						BtnKind::Ghost,
+						has_install && !busy,
+						cx,
+						|this, cx| this.uninstall(cx),
 					)),
 			)
 			.child(progress_el)

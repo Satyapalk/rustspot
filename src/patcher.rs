@@ -2069,6 +2069,78 @@ pub fn launch_spotify(opts: &PatchOptions) -> Result<(), String> {
 	Ok(())
 }
 
+/// Uninstall the installed Spotify Desktop, mirroring the HKCU uninstall entry
+/// RustSpot registers during install. Kills running Spotify first, then invokes
+/// the registered UninstallString.
+pub fn uninstall_spotify(opts: &PatchOptions) -> Result<(), String> {
+	let inst = spotify::detect(Some(&opts.spotify_dir))
+		.ok_or_else(|| "Spotify Desktop was not found".to_string())?;
+
+	// Close Spotify if it's running so the uninstaller can replace/remove files.
+	if spotify::is_running() {
+		spotify::kill_running();
+	}
+
+	let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Spotify";
+	let uninstall = match read_reg_string(key, "UninstallString") {
+		Some(s) if !s.trim().is_empty() => s,
+		_ => {
+			// Fallback to the uninstaller next to Spotify.exe.
+			let exe = inst.dir.join("uninstall.exe");
+			if exe.is_file() {
+				format!("\"{}\"", exe.display())
+			} else {
+				return Err(
+					"no uninstall entry found for Spotify — uninstall manually via Settings > Apps"
+						.to_string(),
+				);
+			}
+		}
+	};
+
+	// Run the uninstall command via cmd so quoted paths and args parse correctly.
+	let status = std::process::Command::new("cmd")
+		.args(["/C", &uninstall])
+		.current_dir(&inst.dir)
+		.status()
+		.map_err(|e| format!("could not run Spotify uninstaller: {e}"))?;
+
+	if status.success() {
+		Ok(())
+	} else {
+		Err(format!(
+			"Spotify uninstaller exited with code {:?}",
+			status.code()
+		))
+	}
+}
+
+/// Read a REG_SZ value from the registry via `reg query`.
+fn read_reg_string(key: &str, value: &str) -> Option<String> {
+	let out = std::process::Command::new("reg")
+		.args(["query", key, "/v", value])
+		.output()
+		.ok()?;
+	let text = String::from_utf8_lossy(&out.stdout).to_string();
+	parse_reg_query(&text)
+}
+
+/// Parse `reg query` output: extract the value after `REG_SZ`.
+fn parse_reg_query(text: &str) -> Option<String> {
+	for line in text.lines() {
+		if !line.contains("REG_SZ") {
+			continue;
+		}
+		if let Some(rest) = line.split("REG_SZ").nth(1) {
+			let s = rest.trim().trim_matches('"');
+			if !s.is_empty() {
+				return Some(s.to_string());
+			}
+		}
+	}
+	None
+}
+
 /// Headless validation helper: try compiling every regex in patches.json.
 pub fn regex_selftest(patches: &Value) -> (usize, usize, Vec<String>) {
 	fn walk(v: &Value, path: &str, ok: &mut usize, bad: &mut usize, errors: &mut Vec<String>) {
@@ -2290,5 +2362,22 @@ mod tests {
 		};
 		let set = build_binary_set(&binary, &opts, (1, 0, 0));
 		assert!(!set.as_object().unwrap().contains_key("block_update"));
+	}
+
+	// parse_reg_query extracts the value after REG_SZ, stripping quotes
+	#[test]
+	fn parse_reg_query_extracts_value() {
+		let out = r#"    UninstallString    REG_SZ    "C:\Program Files\Spotify\uninstall.exe""#;
+		assert_eq!(
+			parse_reg_query(out),
+			Some(r"C:\Program Files\Spotify\uninstall.exe".to_string())
+		);
+	}
+
+	// parse_reg_query returns None when REG_SZ is absent
+	#[test]
+	fn parse_reg_query_missing_is_none() {
+		assert_eq!(parse_reg_query("   (value not set)  "), None);
+		assert_eq!(parse_reg_query(""), None);
 	}
 }
