@@ -168,6 +168,13 @@ Everything below is intentional and logged in the Activity Log when relevant:
   `lyrics_stat` are edited in `config.json` or the Lyrics tab.
 - **Old-theme branch** (Spotify ≤ 1.2.13) is not reproduced; modern builds take the new-theme branch.
 
+## Credits
+
+- [SpotX](https://github.com/SpotX-Official/SpotX) — the original community patcher for Spotify
+  Desktop. RustSpot is an independent Rust + GPUI reimplementation of its workflow: the endpoint
+  table, patch pipeline and lyric colour palettes all follow SpotX's design. See its
+  [repository](https://github.com/SpotX-Official/SpotX) for the PowerShell implementation.
+
 ## Disclaimer
 
 RustSpot is an unofficial community tool and is not affiliated with Spotify AB or the SpotX
